@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ultimate Scientific Calculator</title>
+<link rel="stylesheet" href="c.css" />
+</head>
+<body>
+<div class="calculator">
+    <div class="calc-header">
+        <h2 class="title">Calculator</h2>
+        <button class="toggle-sci" id="openSci">Scientific</button>
+    </div>
+
+    <div class="display-area">
+        <div id="expression" class="expression"></div>
+        <div id="result" class="result">0</div>
+    </div>
+
+    <!-- Left-side extra function column (new) -->
+    <div class="left-func">
+        <button class="btn left" data-action="gt">GT</button>
+        <button class="btn left" data-action="gtshow">GT↺</button>
+        <button class="btn left" data-action="mu">MU</button>
+        <button class="btn left" data-action="mc">MC</button>
+        <button class="btn left" data-action="mr">MR</button>
+        <button class="btn left" data-action="mplus">M+</button>
+        <button class="btn left" data-action="mminus">M−</button>
+        <button class="btn left" data-action="neg">+/−</button>
+        <button class="btn left" data-action="ce">CE</button>
+    </div>
+
+    <!-- Scientific Keys -->
+    <div class="sci-area">
+        <button class="btn sci" data-action="sin">sin</button>
+        <button class="btn sci" data-action="cos">cos</button>
+        <button class="btn sci" data-action="tan">tan</button>
+        <button class="btn sci" data-action="ln">ln</button>
+        <button class="btn sci" data-action="log">log</button>
+        <button class="btn sci" data-action="sqrt">√</button>
+        <button class="btn sci" data-action="pow2">x²</button>
+        <button class="btn sci" data-action="pow3">x³</button>
+        <button class="btn sci" data-action="pow">x^y</button>
+        <button class="btn sci" data-action="pi">π</button>
+        <button class="btn sci" data-action="e">e</button>
+        <button class="btn sci" data-action="inv">1/x</button>
+    </div>
+
+    <!-- Standard Keys -->
+    <div class="keys-area">
+        <button class="btn op" data-action="clear">C</button>
+        <button class="btn op" data-action="back">⌫</button>
+        <button class="btn op" data-action="history">H</button>
+        <button class="btn op" data-value="/">/</button>
+
+        <button class="btn" data-value="7">7</button>
+        <button class="btn" data-value="8">8</button>
+        <button class="btn" data-value="9">9</button>
+        <button class="btn op" data-value="*">*</button>
+
+        <button class="btn" data-value="4">4</button>
+        <button class="btn" data-value="5">5</button>
+        <button class="btn" data-value="6">6</button>
+        <button class="btn op" data-value="-">-</button>
+
+        <button class="btn" data-value="1">1</button>
+        <button class="btn" data-value="2">2</button>
+        <button class="btn" data-value="3">3</button>
+        <button class="btn op" data-value="+">+</button>
+
+        <button class="btn zero" data-value="0">0</button>
+        <button class="btn" data-value=".">.</button>
+        <button class="btn equal" data-action="equals">=</button>
+    </div>
+
+    <div class="deg-toggle">
+        <input type="checkbox" id="degToggle" />
+        <label for="degToggle">Degrees</label>
+    </div>
+
+    <!-- History Panel -->
+    <div id="historyContainer" class="history-container">
+        <h3>History</h3>
+        <ul id="historyList"></ul>
+    </div>
+</div>
+
+<script src="c.js"></script>
+</body>
+</html>
