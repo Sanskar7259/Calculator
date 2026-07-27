@@ -1,3 +1,125 @@
+// Safe expression evaluator: tokenises and parses the expression instead of
+// handing it to the JavaScript engine, so no arbitrary code can be executed.
+const CONSTANTS = { pi: Math.PI, e: Math.E };
+const FUNCTIONS = {
+    sin: (x, deg) => Math.sin(deg ? x * Math.PI / 180 : x),
+    cos: (x, deg) => Math.cos(deg ? x * Math.PI / 180 : x),
+    tan: (x, deg) => Math.tan(deg ? x * Math.PI / 180 : x),
+    ln: x => Math.log(x),
+    log: x => Math.log10(x),
+    sqrt: x => Math.sqrt(x)
+};
+
+function tokenize(input){
+    const tokens = [];
+    let i = 0;
+    while(i < input.length){
+        const ch = input[i];
+        if(/\s/.test(ch)){ i++; continue; }
+        if(/[0-9.]/.test(ch)){
+            let num = '';
+            while(i < input.length && /[0-9.]/.test(input[i])) num += input[i++];
+            if(!/^\d*\.?\d+$|^\d+\.$/.test(num)) throw new Error('Invalid number: ' + num);
+            tokens.push({ type: 'number', value: parseFloat(num) });
+            continue;
+        }
+        if(/[a-z]/i.test(ch)){
+            let name = '';
+            while(i < input.length && /[a-z]/i.test(input[i])) name += input[i++];
+            const lower = name.toLowerCase();
+            if(Object.prototype.hasOwnProperty.call(FUNCTIONS, lower)) tokens.push({ type: 'func', value: lower });
+            else if(Object.prototype.hasOwnProperty.call(CONSTANTS, lower)) tokens.push({ type: 'number', value: CONSTANTS[lower] });
+            else throw new Error('Unknown identifier: ' + name);
+            continue;
+        }
+        if(ch === '√'){ tokens.push({ type: 'func', value: 'sqrt' }); i++; continue; }
+        if(ch === '*' && input[i+1] === '*'){ tokens.push({ type: 'op', value: '^' }); i += 2; continue; }
+        if('+-*/%^()'.includes(ch)){
+            tokens.push({ type: ch === '(' || ch === ')' ? ch : 'op', value: ch });
+            i++;
+            continue;
+        }
+        throw new Error('Unexpected character: ' + ch);
+    }
+    return tokens;
+}
+
+function evaluateExpression(input, useDegrees){
+    const tokens = tokenize(input);
+    let pos = 0;
+    const peek = () => tokens[pos];
+    const eat = value => {
+        const token = tokens[pos];
+        if(!token || (token.type !== value && token.value !== value)) throw new Error('Expected ' + value);
+        pos++;
+        return token;
+    };
+
+    function parseExpression(){
+        let left = parseTerm();
+        while(peek() && peek().type === 'op' && (peek().value === '+' || peek().value === '-')){
+            const op = tokens[pos++].value;
+            const right = parseTerm();
+            left = op === '+' ? left + right : left - right;
+        }
+        return left;
+    }
+
+    function parseTerm(){
+        let left = parseUnary();
+        while(peek() && peek().type === 'op' && ['*','/','%'].includes(peek().value)){
+            const op = tokens[pos++].value;
+            const right = parseUnary();
+            if(op === '*') left *= right;
+            else if(op === '/') left /= right;
+            else left %= right;
+        }
+        return left;
+    }
+
+    function parseUnary(){
+        if(peek() && peek().type === 'op' && (peek().value === '-' || peek().value === '+')){
+            const op = tokens[pos++].value;
+            const value = parseUnary();
+            return op === '-' ? -value : value;
+        }
+        return parsePower();
+    }
+
+    function parsePower(){
+        const base = parsePrimary();
+        if(peek() && peek().type === 'op' && peek().value === '^'){
+            pos++;
+            return Math.pow(base, parseUnary());
+        }
+        return base;
+    }
+
+    function parsePrimary(){
+        const token = peek();
+        if(!token) throw new Error('Unexpected end of expression');
+        if(token.type === 'number'){ pos++; return token.value; }
+        if(token.type === 'func'){
+            pos++;
+            eat('(');
+            const arg = parseExpression();
+            eat(')');
+            return FUNCTIONS[token.value](arg, useDegrees);
+        }
+        if(token.type === '('){
+            pos++;
+            const value = parseExpression();
+            eat(')');
+            return value;
+        }
+        throw new Error('Unexpected token: ' + token.value);
+    }
+
+    const result = parseExpression();
+    if(pos !== tokens.length) throw new Error('Unexpected token: ' + tokens[pos].value);
+    return result;
+}
+
 const calcCard = document.querySelector('.calculator');
 const expressionEl = document.getElementById('expression');
 const resultEl = document.getElementById('result');
@@ -116,23 +238,7 @@ function compute(){
             return;
         }
 
-        let normalized = expr.replace(/\^/g,'**')
-                             .replace(/\bpi\b/gi, Math.PI)
-                             .replace(/\be\b/gi, Math.E)
-                             .replace(/√/g,'Math.sqrt')
-                             .replace(/\bln\(/gi,'Math.log(')
-                             .replace(/\blog\(/gi,'Math.log10(')
-                             .replace(/\bsin\(/gi,'Math.sin(')
-                             .replace(/\bcos\(/gi,'Math.cos(')
-                             .replace(/\btan\(/gi,'Math.tan(');
-
-        if(useDegrees){
-            normalized = normalized.replace(/Math\.sin\(([^)]+)\)/gi,'Math.sin(($1)*Math.PI/180)');
-            normalized = normalized.replace(/Math\.cos\(([^)]+)\)/gi,'Math.cos(($1)*Math.PI/180)');
-            normalized = normalized.replace(/Math\.tan\(([^)]+)\)/gi,'Math.tan(($1)*Math.PI/180)');
-        }
-
-        const result = Function('"use strict";return ('+normalized+')')();
+        const result = evaluateExpression(expr, useDegrees);
         // push to history and add to GT
         addToHistory(expr + ' = ' + result);
         if(!isNaN(result) && isFinite(result)) {
@@ -162,7 +268,11 @@ function addToHistory(entry){
     history.push(entry);
     historyContainer.classList.add('active');
     historyContainer.style.display='block';
-    historyList.innerHTML = history.map(h => `<li>${h}</li>`).join('');
+    historyList.replaceChildren(...history.map(h => {
+        const li = document.createElement('li');
+        li.textContent = h;
+        return li;
+    }));
 }
 
 // Button clicks
