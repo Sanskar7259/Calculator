@@ -1,73 +1,16 @@
+/* Version 2 specific styles. Shared rules live in ../shared/calc-base.css. */
 :root {
-    --bg: #0f1b2b;
-    --display-bg: #192636;
-    --accent: #00d8ff;
-    --muted: #9bb0c0;
-    --btn-bg: #1e2a3b;
-    --btn-hover: #2c3a4d;
-    --sci-btn-bg: #2a3545;
-    --sci-btn-hover: #3a4660;
-    --equal-bg: #00d8ff;
-    --equal-color: #0f1b2b;
-    --history-bg: #0d1621;
     --left-btn-bg: #141a22;
     --left-btn-hover: #1f272f;
 }
 
-* { box-sizing: border-box; }
-body {
-    margin:0;
-    font-family: Arial, sans-serif;
-    background: linear-gradient(180deg, #0a101a 0%, #0f1b2b 100%);
-    color: #e6f3fb;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 100vh;
-    padding: 10px;
-}
+body { padding: 10px; }
 
-/* Calculator container remains mostly as before, slightly widened to fit left column */
+/* slightly widened to fit the left function column */
 .calculator {
     width: 480px;
     max-width: 100%;
-    background: var(--bg);
-    border-radius: 16px;
-    padding: 16px;
-    box-shadow: 0 12px 36px rgba(0,0,0,0.8);
-    transition: all 0.3s ease;
-    position: relative;
 }
-
-/* header/display same as before */
-.calc-header {
-    display:flex;
-    justify-content: space-between;
-    align-items:center;
-    margin-bottom: 12px;
-}
-.title { font-size:1.2rem; color: var(--accent); margin:0; }
-.toggle-sci {
-    background: linear-gradient(90deg, rgba(0,216,255,0.2), rgba(0,216,255,0.1));
-    border: 1px solid rgba(255,255,255,0.1);
-    color: #dff9fb;
-    padding: 6px 14px;
-    border-radius: 8px;
-    cursor:pointer;
-    font-weight: 600;
-}
-.toggle-sci:hover { transform: translateY(-1px); }
-.display-area {
-    background: var(--display-bg);
-    border-radius: 12px;
-    padding: 14px;
-    display:flex;
-    flex-direction: column;
-    align-items:flex-end;
-    margin-bottom:16px;
-}
-.expression { font-size:14px; color: var(--muted); width:100%; text-align:right; min-height:22px; word-break: break-all; }
-.result { font-size:28px; font-weight:700; width:100%; text-align:right; }
 
 /* layout: left function column + main keypad area stacked horizontally */
 .left-func {
@@ -95,11 +38,8 @@ body {
 }
 .left-func .btn:hover { background: var(--left-btn-hover); transform: translateY(-2px); }
 
-/* the existing sci-area and keys-area are placed to the right so clear layout */
 .sci-area {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
     margin-bottom: 12px;
     max-height:0;
     overflow:hidden;
@@ -113,54 +53,13 @@ body {
 }
 .sci-area.active { max-height: 400px; opacity: 1; transform: translateY(0); }
 
-/* keep your existing keys grid */
-.keys-area, .sci-area {
-    display:grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 10px;
-}
-.keys-area { margin-top:10px; }
-
-.btn {
-    padding:14px;
-    border-radius: 10px;
-    border:none;
-    background: var(--btn-bg);
-    color: #e7f6fb;
-    font-size:16px;
-    cursor:pointer;
-    font-weight: 600;
-    transition: 0.15s all ease;
-}
-.btn:hover { background: var(--btn-hover); transform: translateY(-2px); }
-.btn:active { transform: translateY(1px); }
-.btn.op { background: linear-gradient(180deg, rgba(0,216,255,0.12), rgba(0,216,255,0.08)); }
-.btn.zero { grid-column: span 2; }
-.btn.equal { background: var(--equal-bg); color: var(--equal-color); font-weight: 700; }
-.btn.equal:hover { filter: brightness(1.1); }
-.sci-area .btn { background: var(--sci-btn-bg); }
-.sci-area .btn:hover { background: var(--sci-btn-hover); }
-
-.deg-toggle { font-size:13px; color:var(--muted); display:flex; align-items:center; gap:6px; margin-top:8px; }
-.deg-toggle input { transform:scale(1.1); }
-
 .history-container {
-    display: none;
-    background: var(--history-bg);
-    color: #c0c0c0;
-    margin-top: 12px;
-    padding: 8px 12px;
-    border-radius: 10px;
     max-height: 200px;
-    overflow-y: auto;
     transform: translateY(20px);
     opacity: 0;
     transition: transform 0.3s ease, opacity 0.3s ease;
 }
 .history-container.active { opacity:1; transform: translateY(0); }
-.history-container h3 { margin:0 0 5px 0; font-size:14px; color: var(--accent); }
-.history-container ul { list-style:none; margin:0; padding:0; font-size:13px; }
-.history-container ul li { margin-bottom:3px; }
 
 /* responsive adjustments */
 @media (max-width: 720px) {
