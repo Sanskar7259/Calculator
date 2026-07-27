@@ -7,6 +7,14 @@ const sciArea = document.querySelector('.sci-area');
 const historyContainer = document.getElementById('historyContainer');
 const historyList = document.getElementById('historyList');
 
+// Fail fast with a clear error if the markup is missing required elements,
+// instead of throwing an opaque null-reference error later.
+const requiredElements = { expressionEl, resultEl, degToggle, toggleBtn, sciArea, historyContainer, historyList };
+const missingElements = Object.keys(requiredElements).filter(key => !requiredElements[key]);
+if(missingElements.length){
+    throw new Error('Calculator cannot start, missing required DOM elements: ' + missingElements.join(', '));
+}
+
 let expr = '';
 let useDegrees = false;
 let history = [];
@@ -106,6 +114,13 @@ function compute(){
                 return;
             }
             const res = muBase * (1 + percent/100);
+            if(!Number.isFinite(res)){
+                expr = 'Error';
+                render();
+                muMode = false;
+                muBase = null;
+                return;
+            }
             addToHistory(`${muBase} MU ${percent}% = ${res}`);
             gtTotal += Number(res);
             expr = res.toString();
@@ -133,16 +148,18 @@ function compute(){
         }
 
         const result = Function('"use strict";return ('+normalized+')')();
+        if(typeof result !== 'number' || !Number.isFinite(result)){
+            throw new RangeError('Result is not a finite number: ' + result);
+        }
         // push to history and add to GT
         addToHistory(expr + ' = ' + result);
-        if(!isNaN(result) && isFinite(result)) {
-            gtTotal += Number(result);
-        }
+        gtTotal += Number(result);
 
         expr = result.toString();
         lastWasResult = true;
         render();
     }catch(err){
+        console.error('Calculator failed to evaluate expression:', expr, err);
         expr='Error';
         lastWasResult = false;
         render();
@@ -228,7 +245,8 @@ document.addEventListener('click', e=>{
                             expr = 'Error';
                             render();
                         }
-                    } catch {
+                    } catch(err) {
+                        console.error('Calculator failed to evaluate MU base:', err);
                         expr = 'Error'; render();
                     }
                 } else {
@@ -246,11 +264,13 @@ document.addEventListener('click', e=>{
         case 'mplus': {
             const val = parseFloat(expr);
             if(!isNaN(val)) memory += val;
+            else console.warn('M+ ignored: current entry is not a number:', expr);
             break;
         }
         case 'mminus': {
             const val = parseFloat(expr);
             if(!isNaN(val)) memory -= val;
+            else console.warn('M- ignored: current entry is not a number:', expr);
             break;
         }
         case 'neg': toggleSign(); break;
