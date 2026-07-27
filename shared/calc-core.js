@@ -38,7 +38,11 @@
     }
 
     function renderHistoryList(historyList, entries) {
-        historyList.innerHTML = entries.map(h => `<li>${h}</li>`).join('');
+        historyList.replaceChildren(...entries.map(h => {
+            const li = document.createElement('li');
+            li.textContent = h;
+            return li;
+        }));
     }
 
     function normalize(expr, useDegrees) {
