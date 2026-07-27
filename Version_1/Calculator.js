@@ -7,6 +7,14 @@ const sciArea = document.querySelector('.sci-area');
 const historyContainer = document.getElementById('historyContainer');
 const historyList = document.getElementById('historyList');
 
+// Fail fast with a clear error if the markup is missing required elements,
+// instead of throwing an opaque null-reference error later.
+const requiredElements = { expressionEl, resultEl, degToggle, toggleBtn, sciArea, historyContainer, historyList };
+const missingElements = Object.keys(requiredElements).filter(key => !requiredElements[key]);
+if(missingElements.length){
+    throw new Error('Calculator cannot start, missing required DOM elements: ' + missingElements.join(', '));
+}
+
 let expr = '';
 let useDegrees = false;
 let history = [];
@@ -45,11 +53,18 @@ function compute(){
             normalized = normalized.replace(/Math\.tan\(([^)]+)\)/gi,'Math.tan(($1)*Math.PI/180)');
         }
         const result = Function('"use strict";return ('+normalized+')')();
+        if(typeof result !== 'number' || !Number.isFinite(result)){
+            throw new RangeError('Result is not a finite number: ' + result);
+        }
         history.push(expr + ' = ' + result);
         updateHistory();
         expr = result.toString();
         render();
-    }catch{ expr='Error'; render(); }
+    }catch(err){
+        console.error('Calculator failed to evaluate expression:', expr, err);
+        expr='Error';
+        render();
+    }
 }
 
 // Toggle scientific keys visibility
