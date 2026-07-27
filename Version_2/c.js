@@ -1,11 +1,5 @@
-const calcCard = document.querySelector('.calculator');
-const expressionEl = document.getElementById('expression');
-const resultEl = document.getElementById('result');
-const degToggle = document.getElementById('degToggle');
-const toggleBtn = document.getElementById('openSci');
-const sciArea = document.querySelector('.sci-area');
-const historyContainer = document.getElementById('historyContainer');
-const historyList = document.getElementById('historyList');
+const els = CalcCore.getElements();
+const { expressionEl, resultEl, degToggle, toggleBtn, sciArea, historyContainer, historyList } = els;
 
 let expr = '';
 let useDegrees = false;
@@ -18,10 +12,7 @@ let muMode = false;       // awaiting percent for MU
 let muBase = null;        // stored base for MU
 
 // Render display
-function render() {
-    expressionEl.textContent = expr || '\u00A0';
-    resultEl.textContent = expr ? expr : '0';
-}
+function render() { CalcCore.renderDisplay(els, expr); }
 
 // Append token (digits/operators)
 // If the last action was result and user types a digit or '.' -> start new expr
@@ -116,23 +107,7 @@ function compute(){
             return;
         }
 
-        let normalized = expr.replace(/\^/g,'**')
-                             .replace(/\bpi\b/gi, Math.PI)
-                             .replace(/\be\b/gi, Math.E)
-                             .replace(/√/g,'Math.sqrt')
-                             .replace(/\bln\(/gi,'Math.log(')
-                             .replace(/\blog\(/gi,'Math.log10(')
-                             .replace(/\bsin\(/gi,'Math.sin(')
-                             .replace(/\bcos\(/gi,'Math.cos(')
-                             .replace(/\btan\(/gi,'Math.tan(');
-
-        if(useDegrees){
-            normalized = normalized.replace(/Math\.sin\(([^)]+)\)/gi,'Math.sin(($1)*Math.PI/180)');
-            normalized = normalized.replace(/Math\.cos\(([^)]+)\)/gi,'Math.cos(($1)*Math.PI/180)');
-            normalized = normalized.replace(/Math\.tan\(([^)]+)\)/gi,'Math.tan(($1)*Math.PI/180)');
-        }
-
-        const result = Function('"use strict";return ('+normalized+')')();
+        const result = CalcCore.evaluate(expr, useDegrees);
         // push to history and add to GT
         addToHistory(expr + ' = ' + result);
         if(!isNaN(result) && isFinite(result)) {
@@ -162,7 +137,7 @@ function addToHistory(entry){
     history.push(entry);
     historyContainer.classList.add('active');
     historyContainer.style.display='block';
-    historyList.innerHTML = history.map(h => `<li>${h}</li>`).join('');
+    CalcCore.renderHistoryList(historyList, history);
 }
 
 // Button clicks
@@ -177,8 +152,14 @@ document.addEventListener('click', e=>{
         return;
     }
 
+    // scientific shortcuts shared across versions
+    const token = CalcCore.tokenForAction(action);
+    if(token){
+        appendToken(token);
+        return;
+    }
+
     switch(action){
-        // existing actions
         case 'clear': clearAll(); break;
         case 'back': backspace(); break;
         case 'equals': compute(); break;
@@ -187,21 +168,6 @@ document.addEventListener('click', e=>{
             historyContainer.style.display = historyContainer.classList.contains('active') ? 'block' : 'none';
             break;
 
-        // scientific shortcuts already present in original code
-        case 'pi': appendToken('pi'); break;
-        case 'e': appendToken('e'); break;
-        case 'sqrt': appendToken('√('); break;
-        case 'pow2': appendToken('**2'); break;
-        case 'pow3': appendToken('**3'); break;
-        case 'pow': appendToken('^'); break;
-        case 'ln': appendToken('ln('); break;
-        case 'log': appendToken('log('); break;
-        case 'sin': appendToken('sin('); break;
-        case 'cos': appendToken('cos('); break;
-        case 'tan': appendToken('tan('); break;
-        case 'inv': appendToken('(1/('); break;
-
-        // NEW actions added
         case 'gt': // recall GT total into expression
             // if lastWasResult and user presses GT followed by number, we should reset appropriately
             if(lastWasResult) { expr = ''; lastWasResult = false; }
@@ -260,15 +226,6 @@ document.addEventListener('click', e=>{
     }
 });
 
-// Keyboard support
-window.addEventListener('keydown', e=>{
-    const key=e.key;
-    if((key>='0' && key<='9')||key=='.') appendToken(key);
-    else if('+-*/^()'.includes(key)) appendToken(key);
-    else if(key=='%') appendToken('%');
-    else if(key=='Enter') compute();
-    else if(key=='Backspace') backspace();
-    else if(key=='Escape') clearAll();
-});
+CalcCore.bindKeyboard({ appendToken, compute, backspace, clearAll });
 
 render();
